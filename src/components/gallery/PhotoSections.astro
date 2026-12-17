@@ -1,0 +1,119 @@
+---
+/**
+ * Разделы галереи: прилипающая панель-навигация (на мобилке листается вбок,
+ * подсвечивает текущий раздел) и «кирпичная» сетка фото в своих пропорциях.
+ * Кнопки с data-lb подхватывает <Lightbox />.
+ */
+import Container from "@/components/partials/Container.astro";
+import type { GalleryItem } from "@/utils/gallery";
+import { Icon } from "astro-icon/components";
+
+interface Props {
+	label: string;
+	sections: { id: string; title: string; items: GalleryItem[] }[];
+}
+
+const { label, sections } = Astro.props;
+---
+
+<nav aria-label={label} class="sticky top-14 z-40 border-b border-black/5 bg-white/85 backdrop-blur-xl md:top-[72px]">
+	<Container class="flex-none">
+		<ul class="-mx-5 flex gap-1.5 overflow-x-auto px-5 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+			{
+				sections.map((s) => (
+					<li class="shrink-0">
+						<a
+							href={`#${s.id}`}
+							data-nav-link={s.id}
+							class="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-black/5 hover:text-zinc-900 data-active:bg-zinc-900 data-active:text-white"
+						>
+							{s.title}
+							<span class="text-xs opacity-50 tabular-nums">{s.items.length}</span>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</Container>
+</nav>
+
+<Container class="pt-8 pb-20 md:pt-12">
+	<div class="flex flex-col gap-14 md:gap-20">
+		{
+			sections.map((s) => (
+				<section id={s.id} class="scroll-mt-32 md:scroll-mt-40" data-gallery-section>
+					<header class="mb-5 flex items-baseline justify-between gap-4 md:mb-7">
+						<h2 class="text-2xl font-semibold tracking-tight md:text-3xl">{s.title}</h2>
+						<span class="text-sm text-zinc-400 tabular-nums">{s.items.length}</span>
+					</header>
+					<div class="columns-2 gap-2 sm:columns-3 md:gap-3 lg:columns-4">
+						{s.items.map((it) => (
+							<button
+								type="button"
+								data-lb
+								data-kind={it.kind}
+								data-full={it.full}
+								data-full-srcset={it.fullSrcset}
+								data-caption={it.caption}
+								class="group relative mb-2 block w-full cursor-zoom-in break-inside-avoid overflow-hidden rounded-2xl bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 md:mb-3"
+								style={`aspect-ratio: ${it.width} / ${it.height}`}
+							>
+								{it.kind === "image" ? (
+									<img
+										src={it.thumb}
+										srcset={it.thumbSrcset}
+										sizes="(min-width: 1024px) 280px, (min-width: 640px) 33vw, 50vw"
+										alt={it.alt}
+										width={it.width}
+										height={it.height}
+										loading="lazy"
+										decoding="async"
+										class="size-full object-cover transition duration-500 ease-out group-hover:scale-[1.03]"
+									/>
+								) : (
+									<>
+										<video
+											src={`${it.thumb}#t=0.1`}
+											muted
+											playsinline
+											preload="metadata"
+											class="size-full object-cover"
+											aria-label={it.alt}
+										/>
+										<span class="pointer-events-none absolute inset-0 grid place-items-center">
+											<span class="grid size-14 place-items-center rounded-full bg-black/45 text-white backdrop-blur-md">
+												<Icon name="mdi:play" class="size-8" />
+											</span>
+										</span>
+									</>
+								)}
+							</button>
+						))}
+					</div>
+				</section>
+			))
+		}
+	</div>
+</Container>
+
+<script>
+	// Подсветка текущего раздела в панели навигации
+	const links = new Map(
+		[...document.querySelectorAll<HTMLAnchorElement>("[data-nav-link]")].map((a) => [a.dataset.navLink!, a]),
+	);
+	const observer = new IntersectionObserver(
+		(entries) => {
+			for (const e of entries) {
+				if (!e.isIntersecting) continue;
+				links.forEach((a, id) => {
+					if (id === e.target.id) {
+						a.setAttribute("data-active", "");
+						a.scrollIntoView({ block: "nearest", inline: "nearest" });
+					} else a.removeAttribute("data-active");
+				});
+			}
+		},
+		{ rootMargin: "-35% 0px -60% 0px" },
+	);
+	document.querySelectorAll("[data-gallery-section]").forEach((s) => observer.observe(s));
+</script>

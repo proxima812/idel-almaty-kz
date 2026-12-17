@@ -1,0 +1,54 @@
+---
+/**
+ * Альбом события (Сабантуй и т.п.) — скрытая страница, как и весь фотоархив
+ * (см. ./index.astro). Альбомы берутся из src/assets/gallery/albums/<slug>/album.json,
+ * их готовит scripts/optimize-album.mjs. Новый альбом = новая страница и вкладка сами.
+ */
+import GalleryHero from "@/components/gallery/GalleryHero.astro";
+import Lightbox from "@/components/gallery/Lightbox.astro";
+import PhotoSections from "@/components/gallery/PhotoSections.astro";
+import Layout from "@/layouts/Layout.astro";
+import { albums, plural, prepareImage, type AlbumMeta } from "@/utils/gallery";
+import type { ImageMetadata } from "astro";
+
+export function getStaticPaths() {
+	return albums.map((album) => ({ params: { album: album.slug }, props: { album } }));
+}
+
+const { album } = Astro.props as { album: AlbumMeta };
+
+const files = import.meta.glob<{ default: ImageMetadata }>("/src/assets/gallery/albums/*/*/*.webp", { eager: true });
+const prefix = `/src/assets/gallery/albums/${album.slug}/`;
+
+const sections = await Promise.all(
+	album.sections.map(async (s) => ({
+		id: s.id,
+		title: s.title,
+		items: await Promise.all(
+			Object.entries(files)
+				.filter(([path]) => path.startsWith(`${prefix}${s.dir}/`))
+				.sort(([a], [b]) => a.localeCompare(b))
+				.map(([, mod]) => prepareImage(mod.default, `${album.title} · ${s.title}`, `${album.title}: ${s.title.toLowerCase()}`)),
+		),
+	})),
+);
+
+const total = sections.reduce((n, s) => n + s.items.length, 0);
+const dateText = album.date
+	? new Date(album.date).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })
+	: "";
+const text =
+	album.description ??
+	`${dateText ? `${dateText}. ` : ""}${total} ${plural(total, ["фотография", "фотографии", "фотографий"])} в ${sections.length} ${plural(sections.length, ["разделе", "разделах", "разделах"])}.`;
+---
+
+<Layout
+	title={`${album.title} — фотоархив`}
+	description={`${album.title}: фото центра «Идел». Доступно только по ссылке.`}
+	indexRobots={false as any}
+	containerOff
+>
+	<GalleryHero current={album.slug} title={album.title} text={text} />
+	<PhotoSections label={`Разделы альбома «${album.title}»`} sections={sections} />
+	<Lightbox />
+</Layout>

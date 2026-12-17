@@ -1,0 +1,78 @@
+{
+	"title": "Сабантуй 2026",
+	"date": "2026-06-14",
+	"sections": [
+		{
+			"dir": "01",
+			"id": "nachalo-sabantuya-sbor-podarkov",
+			"title": "Начало Сабантуя — сбор подарков",
+			"count": 41
+		},
+		{
+			"dir": "02",
+			"id": "privetstviya-i-nagrazhdeniya",
+			"title": "Приветствия и награждения",
+			"count": 25
+		},
+		{
+			"dir": "03",
+			"id": "vystupleniya-na-stsene",
+			"title": "Выступления на сцене",
+			"count": 73
+		},
+		{
+			"dir": "04",
+			"id": "igrovaya-ploschadka",
+			"title": "Игровая площадка",
+			"count": 60
+		},
+		{
+			"dir": "05",
+			"id": "sostyazanie-s-giryami",
+			"title": "Состязание с гирями",
+			"count": 14
+		},
+		{
+			"dir": "06",
+			"id": "koresh-borba-na-poyasah",
+			"title": "Корэш — борьба на поясах",
+			"count": 42
+		},
+		{
+			"dir": "07",
+			"id": "armrestling",
+			"title": "Армрестлинг",
+			"count": 6
+		},
+		{
+			"dir": "08",
+			"id": "nagrazhdeniya",
+			"title": "Награждения",
+			"count": 26
+		},
+		{
+			"dir": "09",
+			"id": "bazovyy-lager",
+			"title": "Базовый лагерь",
+			"count": 15
+		},
+		{
+			"dir": "10",
+			"id": "gosti-i-uchastniki",
+			"title": "Гости и участники",
+			"count": 42
+		},
+		{
+			"dir": "11",
+			"id": "foto-fanisa",
+			"title": "Фото Фаниса",
+			"count": 97
+		},
+		{
+			"dir": "12",
+			"id": "esche-foto",
+			"title": "Ещё фото",
+			"count": 125
+		}
+	]
+}

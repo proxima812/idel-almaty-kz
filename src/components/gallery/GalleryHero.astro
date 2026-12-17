@@ -1,0 +1,93 @@
+---
+/**
+ * Шапка скрытых страниц фотоархива: плашка «только по ссылке»,
+ * вкладки «Фотоархив / альбомы событий / Активисты», заголовок и кнопка Google Drive.
+ */
+import Container from "@/components/partials/Container.astro";
+import { albums, DRIVE_URL, GALLERY_BASE } from "@/utils/gallery";
+import { Icon } from "astro-icon/components";
+
+interface Props {
+	/** "archive", "activists" или slug альбома */
+	current: string;
+	title: string;
+	text: string;
+}
+
+const { current, title, text } = Astro.props;
+
+const tabs = [
+	{ key: "archive", label: "Фотоархив", href: GALLERY_BASE, icon: "mdi:image-multiple-outline" },
+	...albums.map((a) => ({ key: a.slug, label: a.title, href: `${GALLERY_BASE}${a.slug}/`, icon: "mdi:party-popper" })),
+	{ key: "activists", label: "Активисты", href: `${GALLERY_BASE}aktivisty/`, icon: "mdi:account-group-outline" },
+];
+---
+
+<Container class="pt-8 md:pt-14">
+	<section class="flex flex-col items-start gap-5 md:gap-6">
+		<div class="flex w-full flex-wrap items-center justify-between gap-3">
+			<span
+				class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[13px] font-medium text-amber-800 ring-1 ring-amber-600/15"
+			>
+				<Icon name="mdi:lock-outline" class="size-4" />
+				Доступно только по ссылке
+			</span>
+
+			<nav
+				aria-label="Разделы фотоархива"
+				class="flex overflow-x-auto rounded-full bg-zinc-100 p-1 [scrollbar-width:none] max-sm:w-full [&::-webkit-scrollbar]:hidden"
+			>
+				{
+					tabs.map((t) => (
+						<a
+							href={t.href}
+							aria-current={t.key === current ? "page" : undefined}
+							class:list={[
+								"flex shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap transition max-sm:flex-1 max-sm:px-3",
+								t.key === current
+									? "bg-white text-zinc-900 shadow-[0_1px_3px_#0000001f]"
+									: "text-zinc-500 hover:text-zinc-900",
+							]}
+						>
+							<Icon name={t.icon} class="size-4.5 max-sm:hidden" />
+							{t.label}
+						</a>
+					))
+				}
+			</nav>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<h1 class="text-4xl font-semibold tracking-tight text-zinc-900 md:text-6xl">{title}</h1>
+			<p class="max-w-2xl text-base text-zinc-500 md:text-lg">
+				{text} Пожалуйста, не публикуйте эту ссылку в открытом доступе.
+			</p>
+		</div>
+
+		<a
+			href={DRIVE_URL}
+			target="_blank"
+			rel="noopener noreferrer"
+			class="group flex w-full items-center gap-4 rounded-3xl bg-white p-3 pr-5 shadow-[0_12px_32px_-16px_#00000033] ring-1 ring-black/8 transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-16px_#00000040] sm:w-auto"
+		>
+			<span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-zinc-50 ring-1 ring-black/5">
+				<svg viewBox="0 0 87.3 78" class="size-7" aria-hidden="true">
+					<path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"></path>
+					<path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"></path>
+					<path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"></path>
+					<path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"></path>
+					<path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"></path>
+					<path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"></path>
+				</svg>
+			</span>
+			<span class="flex min-w-0 flex-col">
+				<span class="font-semibold text-zinc-900">Оригиналы в Google Drive</span>
+				<span class="text-sm text-zinc-500">Полное качество, можно скачать всё</span>
+			</span>
+			<Icon
+				name="mdi:arrow-top-right"
+				class="ml-auto size-5 shrink-0 text-zinc-400 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-zinc-900"
+			/>
+		</a>
+	</section>
+</Container>

@@ -1,0 +1,76 @@
+---
+/**
+ * Портреты активистов — скрытая страница, как и сам фотоархив
+ * (см. комментарий в ./index.astro). Фото: src/assets/gallery/activists,
+ * подписи — labels.json рядом (генерирует scripts/optimize-gallery.mjs, можно править руками).
+ */
+import GalleryHero from "@/components/gallery/GalleryHero.astro";
+import Lightbox from "@/components/gallery/Lightbox.astro";
+import Container from "@/components/partials/Container.astro";
+import Layout from "@/layouts/Layout.astro";
+import labels from "@/assets/gallery/activists/labels.json";
+import { plural, prepareImage } from "@/utils/gallery";
+import type { ImageMetadata } from "astro";
+
+const files = import.meta.glob<{ default: ImageMetadata }>("/src/assets/gallery/activists/*.webp", { eager: true });
+
+const people = await Promise.all(
+	Object.entries(files)
+		.map(([path, mod]) => {
+			const file = path.split("/").pop()!;
+			return { name: (labels as Record<string, string>)[file] ?? file, img: mod.default };
+		})
+		.sort((a, b) => a.name.localeCompare(b.name, "ru"))
+		.map(({ name, img }) => prepareImage(img, name, `${name}, активист центра «Идел»`)),
+);
+---
+
+<Layout
+	title="Активисты — фотоархив"
+	description="Портреты активистов центра «Идел». Доступно только по ссылке."
+	indexRobots={false as any}
+	containerOff
+>
+	<GalleryHero
+		current="activists"
+		title="Активисты «Идел»"
+		text={`${people.length} ${plural(people.length, ["портрет", "портрета", "портретов"])} людей, которые делают центр живым.`}
+	/>
+
+	<Container class="pb-20">
+		<ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3 lg:grid-cols-4">
+			{
+				people.map((p) => (
+					<li>
+						<button
+							type="button"
+							data-lb
+							data-kind="image"
+							data-full={p.full}
+							data-full-srcset={p.fullSrcset}
+							data-caption={p.caption}
+							class="group relative block aspect-4/5 w-full cursor-zoom-in overflow-hidden rounded-2xl bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 md:rounded-3xl"
+						>
+							<img
+								src={p.thumb}
+								srcset={p.thumbSrcset}
+								sizes="(min-width: 1024px) 280px, (min-width: 640px) 33vw, 50vw"
+								alt={p.alt}
+								width={p.width}
+								height={p.height}
+								loading="lazy"
+								decoding="async"
+								class="size-full object-cover object-top transition duration-500 ease-out group-hover:scale-[1.03]"
+							/>
+							<span class="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/65 to-transparent px-3 pt-12 pb-2.5 text-left text-sm font-semibold text-white md:px-4 md:pb-3.5 md:text-base">
+								{p.caption}
+							</span>
+						</button>
+					</li>
+				))
+			}
+		</ul>
+	</Container>
+
+	<Lightbox />
+</Layout>

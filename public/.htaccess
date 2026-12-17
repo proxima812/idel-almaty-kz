@@ -38,6 +38,12 @@
 	# Важно: файлы в public/ без хеша в имени (favicon, og-картинка)
 	# кэшируются надолго — при замене меняйте имя файла.
 
+	# Скрытая страница-фотоархив: запрет индексации ещё и заголовком
+	# (дублирует meta robots на случай, если поисковик всё-таки дойдёт).
+	<If "%{REQUEST_URI} =~ m#^/foto-idel-q7x4k9m2#">
+		Header set X-Robots-Tag "noindex, nofollow, noimageindex, noarchive"
+	</If>
+
 	# HSTS и X-Content-Type-Options уже выставляет сам сервер — не дублируем.
 	Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>

@@ -1,0 +1,267 @@
+---
+/**
+ * Полноэкранный просмотр фото и видео. Подхватывает все кнопки
+ * с `data-lb` на странице (порядок — как в разметке).
+ *
+ * Лента — горизонтальный scroll-snap: на телефоне фото едет за пальцем
+ * и докручивается до следующего, как в галерее телефона; на ПК листается
+ * стрелками, клавишами ←/→ и тачпадом. Свайп вниз или Esc — закрыть.
+ * Фото грузятся лениво: только текущее и по два соседних.
+ */
+import { Icon } from "astro-icon/components";
+---
+
+<dialog
+	id="lightbox"
+	aria-label="Просмотр фото"
+	class="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-transparent p-0 text-white backdrop:bg-transparent open:flex open:flex-col"
+>
+	<div data-lb-backdrop class="absolute inset-0 -z-10 bg-zinc-950"></div>
+
+	<div
+		data-lb-bar
+		class="flex items-center justify-between gap-3 px-4 pt-[max(.75rem,env(safe-area-inset-top))] pb-2 md:px-6"
+	>
+		<p class="min-w-0 truncate text-sm">
+			<span data-lb-counter class="font-medium tabular-nums"></span>
+			<span data-lb-caption class="ml-2 text-white/55"></span>
+		</p>
+		<div class="flex shrink-0 items-center gap-1">
+			<a
+				data-lb-download
+				download
+				class="grid size-10 place-items-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white"
+				aria-label="Скачать"
+				title="Скачать"
+			>
+				<Icon name="mdi:tray-arrow-down" class="size-5" />
+			</a>
+			<button
+				type="button"
+				data-lb-close
+				class="grid size-10 cursor-pointer place-items-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white"
+				aria-label="Закрыть"
+				title="Закрыть (Esc)"
+			>
+				<Icon name="mdi:close" class="size-6" />
+			</button>
+		</div>
+	</div>
+
+	<div class="relative min-h-0 flex-1">
+		<div
+			data-lb-track
+			tabindex="-1"
+			class="flex h-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-contain outline-none [scrollbar-width:none] [touch-action:pan-x_pinch-zoom] [&::-webkit-scrollbar]:hidden"
+		>
+		</div>
+
+		<button
+			type="button"
+			data-lb-prev
+			aria-label="Предыдущее"
+			class="absolute top-1/2 left-3 hidden size-12 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/20 disabled:invisible md:grid"
+		>
+			<Icon name="mdi:chevron-left" class="size-7" />
+		</button>
+		<button
+			type="button"
+			data-lb-next
+			aria-label="Следующее"
+			class="absolute top-1/2 right-3 hidden size-12 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/20 disabled:invisible md:grid"
+		>
+			<Icon name="mdi:chevron-right" class="size-7" />
+		</button>
+	</div>
+</dialog>
+
+<script>
+	const dialog = document.getElementById("lightbox") as HTMLDialogElement;
+	const items = [...document.querySelectorAll<HTMLButtonElement>("[data-lb]")];
+	const track = dialog.querySelector<HTMLElement>("[data-lb-track]")!;
+	const backdrop = dialog.querySelector<HTMLElement>("[data-lb-backdrop]")!;
+	const bar = dialog.querySelector<HTMLElement>("[data-lb-bar]")!;
+	const caption = dialog.querySelector<HTMLElement>("[data-lb-caption]")!;
+	const counter = dialog.querySelector<HTMLElement>("[data-lb-counter]")!;
+	const download = dialog.querySelector<HTMLAnchorElement>("[data-lb-download]")!;
+	const prevBtn = dialog.querySelector<HTMLButtonElement>("[data-lb-prev]")!;
+	const nextBtn = dialog.querySelector<HTMLButtonElement>("[data-lb-next]")!;
+
+	let index = -1;
+
+	/* ---------- слайды: пустые рамки, содержимое подгружается по мере листания ---------- */
+	const slides = items.map(() => {
+		const slide = document.createElement("div");
+		slide.className =
+			"relative flex h-full w-full shrink-0 snap-center snap-always items-center justify-center px-2 pb-[max(.75rem,env(safe-area-inset-bottom))] md:px-20 md:pb-6";
+		track.append(slide);
+		return slide;
+	});
+
+	/** Основной элемент слайда (img / video) — его двигаем при свайпе вниз. */
+	const media = (i: number) => slides[i]?.querySelector<HTMLElement>("img, video") ?? null;
+
+	const load = (i: number) => {
+		const slide = slides[i];
+		const el = items[i];
+		if (!slide || slide.childElementCount) return;
+		const { kind, full, fullSrcset } = el.dataset;
+
+		if (kind === "video") {
+			const video = document.createElement("video");
+			video.src = full!;
+			video.controls = true;
+			video.playsInline = true;
+			video.preload = "metadata";
+			video.className = "max-h-full max-w-full rounded-lg";
+			slide.append(video);
+			return;
+		}
+
+		const spinner = document.createElement("span");
+		spinner.className = "absolute size-8 animate-spin rounded-full border-2 border-white/20 border-t-white/80";
+		const img = document.createElement("img");
+		img.alt = el.querySelector("img")?.alt ?? "";
+		img.decoding = "async";
+		img.draggable = false;
+		img.className =
+			"relative max-h-full max-w-full rounded-lg object-contain opacity-0 transition-opacity duration-300 select-none";
+		img.addEventListener(
+			"load",
+			() => {
+				img.classList.remove("opacity-0");
+				spinner.remove();
+			},
+			{ once: true },
+		);
+		img.sizes = "100vw";
+		if (fullSrcset) img.srcset = fullSrcset;
+		img.src = full!;
+		slide.append(spinner, img);
+	};
+
+	/** Сменился текущий кадр: подписи, кнопки, подгрузка соседей. */
+	const setIndex = (i: number) => {
+		if (i === index || i < 0 || i >= items.length) return;
+		slides[index]?.querySelector("video")?.pause();
+		index = i;
+		const el = items[i];
+		counter.textContent = `${i + 1} / ${items.length}`;
+		caption.textContent = el.dataset.caption ?? "";
+		download.href = el.dataset.full!;
+		prevBtn.disabled = i === 0;
+		nextBtn.disabled = i === items.length - 1;
+		for (let k = i - 2; k <= i + 2; k++) load(k);
+	};
+
+	const width = () => track.clientWidth || window.innerWidth;
+	const go = (i: number, behavior: ScrollBehavior = "smooth") => {
+		const target = Math.max(0, Math.min(items.length - 1, i));
+		track.scrollTo({ left: target * width(), behavior });
+		if (behavior !== "smooth") setIndex(target);
+	};
+
+	let ticking = false;
+	track.addEventListener(
+		"scroll",
+		() => {
+			if (ticking) return;
+			ticking = true;
+			requestAnimationFrame(() => {
+				ticking = false;
+				setIndex(Math.round(track.scrollLeft / width()));
+			});
+		},
+		{ passive: true },
+	);
+
+	/* ---------- открыть / закрыть ---------- */
+	const open = (i: number) => {
+		document.documentElement.style.overflow = "hidden";
+		dialog.showModal();
+		index = -1;
+		go(i, "instant");
+		track.focus({ preventScroll: true });
+	};
+
+	dialog.addEventListener("close", () => {
+		document.documentElement.style.overflow = "";
+		slides[index]?.querySelector("video")?.pause();
+		drag(0);
+		const el = items[index];
+		el?.focus({ preventScroll: true });
+		el?.scrollIntoView({ block: "nearest" });
+	});
+
+	items.forEach((el, i) => el.addEventListener("click", () => open(i)));
+	dialog.querySelector("[data-lb-close]")!.addEventListener("click", () => dialog.close());
+	prevBtn.addEventListener("click", () => go(index - 1));
+	nextBtn.addEventListener("click", () => go(index + 1));
+
+	// Клик мимо фото (по пустому полю слайда) закрывает просмотр
+	track.addEventListener("click", (e) => {
+		if (slides.includes(e.target as HTMLElement)) dialog.close();
+	});
+
+	dialog.addEventListener("keydown", (e) => {
+		if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+			e.preventDefault();
+			go(index + (e.key === "ArrowRight" ? 1 : -1));
+		}
+	});
+
+	// После поворота телефона / ресайза окна остаёмся на том же кадре
+	window.addEventListener("resize", () => {
+		if (dialog.open) track.scrollTo({ left: index * width(), behavior: "instant" });
+	});
+
+	/* ---------- свайп вниз — закрыть: фото уезжает за пальцем, фон гаснет ---------- */
+	const drag = (y: number, animate = false) => {
+		const t = animate ? "transform .25s ease, opacity .25s ease" : "none";
+		const el = media(index);
+		if (el) {
+			el.style.transition = y || animate ? t : "";
+			el.style.transform = y ? `translateY(${y}px) scale(${1 - Math.min(Math.abs(y) / 2000, 0.12)})` : "";
+		}
+		const fade = y ? String(1 - Math.min(Math.abs(y) / 400, 0.8)) : "";
+		for (const node of [backdrop, bar]) {
+			node.style.transition = animate ? t : "none";
+			node.style.opacity = fade;
+		}
+	};
+
+	let startX = 0;
+	let startY = 0;
+	let dy = 0;
+	let mode: "none" | "x" | "y" = "none";
+
+	track.addEventListener(
+		"touchstart",
+		(e) => {
+			mode = e.touches.length > 1 ? "x" : "none"; // щипок — не трогаем
+			startX = e.touches[0].clientX;
+			startY = e.touches[0].clientY;
+			dy = 0;
+		},
+		{ passive: true },
+	);
+	track.addEventListener(
+		"touchmove",
+		(e) => {
+			if (e.touches.length > 1) mode = "x";
+			const x = e.touches[0].clientX - startX;
+			const y = e.touches[0].clientY - startY;
+			if (mode === "none" && Math.hypot(x, y) > 10) mode = Math.abs(y) > Math.abs(x) * 1.2 ? "y" : "x";
+			if (mode === "y") drag((dy = y));
+		},
+		{ passive: true },
+	);
+	track.addEventListener("touchend", () => {
+		if (mode === "y") {
+			if (Math.abs(dy) > 110) dialog.close();
+			else drag(0, true);
+		}
+		mode = "none";
+		dy = 0;
+	});
+</script>
